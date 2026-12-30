@@ -651,15 +651,17 @@ instance BinaryParam B.ByteString TiffInfo where
         <*> dataFind "Can't find height" TagImageLength
         <*> (dataFind "Can't find color space" TagPhotometricInterpretation
                      >>= unpackPhotometricInterpretation)
-        <*> dataFind "Can't find sample per pixel" TagSamplesPerPixel
-        <*> dataFind "Can't find row per strip" TagRowPerStrip
+        -- both are optional, 0 stands for "not given": the sample count is
+        -- then the one of TagBitsPerSample, the whole image is one strip.
+        <*> dataDefault 0 TagSamplesPerPixel
+        <*> dataDefault 0 TagRowPerStrip
         <*> (dataDefault 1 TagPlanarConfiguration
                      >>= planarConfgOfConstant)
         <*> (extDefault [1] TagSampleFormat
                      >>= mapM unpackSampleFormat)
         <*> (extFind "Can't find bit per sample" TagBitsPerSample
                      >>= unLong "Can't find bit depth")
-        <*> (dataFind "Can't find Compression" TagCompression
+        <*> (dataDefault 1 TagCompression
                      >>= unPackCompression)
         <*> (extFind "Can't find byte counts" TagStripByteCounts
                      >>= unLong "Can't find bit per sample")
@@ -681,8 +683,11 @@ palette16Of p = Palette'
 unpack :: B.ByteString -> TiffInfo -> Either String PalettedImage
 -- | while mandatory some images don't put correct
 -- rowperstrip. So replacing 0 with actual image height.
-unpack file nfo@TiffInfo { tiffRowPerStrip = 0 } =
+unpack file nfo@TiffInfo { tiffRowPerStrip = 0 }
+  | tiffHeight nfo > 0 =
     unpack file $ nfo { tiffRowPerStrip = tiffHeight nfo }
+unpack _ TiffInfo { tiffCompression = CompressionJPEG } =
+    Left "Failure to unpack TIFF file, JPEG compression unsupported."
 unpack file nfo@TiffInfo { tiffColorspace = TiffPaleted
                          , tiffBitsPerSample = lst
                          , tiffSampleFormat = format
