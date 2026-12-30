@@ -453,6 +453,17 @@ Test-suite bmp-rle-safety
                  vector,
                  JuicyPixels
 
+Test-suite tiff-default-tags
+  type: exitcode-stdio-1.0
+  hs-source-dirs: test-src
+  Default-Language: Haskell2010
+  Main-Is: TiffDefaultTags.hs
+  Ghc-options: -Wall
+  Build-depends: base,
+                 bytestring,
+                 vector,
+                 JuicyPixels
+
 Test-suite imageTest
   type: exitcode-stdio-1.0
   hs-source-dirs: test-src
